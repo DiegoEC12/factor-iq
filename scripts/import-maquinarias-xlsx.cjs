@@ -21,6 +21,7 @@ const mysql = require("mysql2/promise");
 const DEFAULT_INPUT = "Base_Mystery_Shopping_Consolidada (10).xlsx";
 const DEFAULT_OUTPUT = "database/seed_maquinarias_from_excel.sql";
 const CLIENT_SLUG = "maquinarias";
+const EXCLUDED_EVALUATION_CODES = new Set(["EV_CAL_10_3DC61460BD7E"]);
 
 const args = process.argv.slice(2);
 const execute = args.includes("--execute");
@@ -181,6 +182,7 @@ function parseWorkbook() {
   for (const [index, row] of evaluationRows.entries()) {
     const code = text(row.id_evaluacion || row.q);
     if (!code) throw new Error(`Evaluaciones, fila ${index + 2}: falta id_evaluacion.`);
+    if (EXCLUDED_EVALUATION_CODES.has(code)) continue;
     if (evaluationByCode.has(code)) throw new Error(`Evaluación duplicada en Excel: ${code}.`);
     const type = canonicalType(row.origen_canal);
     const evaluation = {
@@ -214,6 +216,7 @@ function parseWorkbook() {
   const indicatorsByKey = new Map();
   for (const [index, row] of indicatorRows.entries()) {
     const code = text(row.id_evaluacion);
+    if (EXCLUDED_EVALUATION_CODES.has(code)) continue;
     const evaluation = evaluationByCode.get(code);
     if (!evaluation)
       throw new Error(`Indicadores, fila ${index + 2}: evaluación inexistente ${code}.`);
@@ -245,6 +248,7 @@ function parseWorkbook() {
   const questionsByKey = new Set();
   for (const [index, row] of questionRows.entries()) {
     const code = text(row.id_evaluacion);
+    if (EXCLUDED_EVALUATION_CODES.has(code)) continue;
     const evaluation = evaluationByCode.get(code);
     if (!evaluation)
       throw new Error(`Preguntas, fila ${index + 2}: evaluación inexistente ${code}.`);

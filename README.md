@@ -297,6 +297,8 @@ Ubicación: **/admin/importar**
 
 Para cargas completas o reemplazos controlados se utiliza `scripts/import-maquinarias-xlsx.cjs`. El script toma `origen_canal`, valida relaciones y genera un SQL que elimina primero los datos operativos del proyecto Maquinarias y luego inserta la nueva carga. No elimina la estructura de la base ni los accesos.
 
+El importador mantiene una lista de exclusión para evaluaciones identificadas como inválidas. Actualmente excluye `EV_CAL_10_3DC61460BD7E`. Para retirarla de una base ya cargada, utilizar [`database/remove_invalid_evaluation_ev_cal_10_3dc61460bd7e.sql`](database/remove_invalid_evaluation_ev_cal_10_3dc61460bd7e.sql).
+
 ```bash
 node scripts/import-maquinarias-xlsx.cjs "C:\\ruta\\Base_Mystery_Shopping_Consolidada (13).xlsx" "database\\seed_maquinarias_from_excel_13.sql"
 ```

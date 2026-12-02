@@ -363,3 +363,13 @@ Fecha: 2 de diciembre de 2026
 - [x] El SQL elimina primero los datos operativos del proyecto dentro de una transacción y conserva estructura, usuarios, permisos y accesos.
 - [x] README actualizado con arquitectura operativa, administración de datos, procedimiento de importación, comandos y estado actual del proyecto.
 - [x] Validado con `node --check`, ESLint dirigido y `npm run build` sin errores.
+
+## Corrección de evaluación inválida — Call Center
+
+Fecha: 2 de diciembre de 2026
+
+- [x] Identificada como inválida la evaluación `EV_CAL_10_3DC61460BD7E`.
+- [x] Creado `database/remove_invalid_evaluation_ev_cal_10_3dc61460bd7e.sql`, que elimina sus preguntas, resultados de indicadores y cabecera dentro de una transacción, conservando la estructura de la base.
+- [x] Actualizado `scripts/import-maquinarias-xlsx.cjs` con una lista de exclusión permanente para evitar que la evaluación vuelva a importarse en futuras cargas.
+- [x] Regenerado `database/seed_maquinarias_from_excel_13.sql`: 137 evaluaciones, 1,439 indicadores y 7,264 preguntas.
+- [x] Validado el importador con `node --check` y ESLint.
