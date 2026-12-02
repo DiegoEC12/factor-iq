@@ -326,12 +326,20 @@ Fecha: 26 de noviembre de 2026
 - [x] Al desplegarlas muestran los **3 indicadores más relevantes** de esa visita: *Fortalezas de la visita* (mayor cumplimiento) y *Oportunidades de la visita* (menor cumplimiento), con porcentaje y color semáforo.
 - [x] Si la evaluación no tiene resultados por indicador, la tarjeta queda vacía: no muestra la flecha, no es clicable y no aparece texto de relleno.
 
+### Resumen Ejecutivo — benchmark y panel del evaluador
+
+- [x] **Benchmark general obedece los filtros en ambos lados**: se eliminó el cálculo que mantenía fijo el puntaje de Maquinarias y solo filtraba a la competencia. Ahora `BenchmarkPanel` recibe el mismo conjunto filtrado (`filterEvaluaciones`) que el resto del dashboard, de modo que Maquinarias, Competencia, brecha, conteo de visitas y brecha por indicador cambian juntos. También se retiraron los imports `EMPTY_FILTERS` y `MARCA_PROPIA` que solo servían a esa lógica.
+- [x] **Panel “Comentarios del evaluador” sin pestañas**: al seleccionar un local en el ranking o en el mapa de calor, los indicadores de la visita se muestran directamente debajo del encabezado. Se eliminó la barra de pestañas (solo quedaba “Indicadores”) y el estado `tab`, por lo que ya no hace falta un clic adicional.
+- [x] Se conserva el selector *“Evaluación X de Y”* para locales con varias visitas y el mensaje guía cuando no hay local seleccionado.
+
 ### Archivos modificados
 
 - `src/routes/maquinarias/benchmark.tsx`
 - `src/routes/maquinarias/concesionarias.tsx`
 - `src/routes/maquinarias/indicadores.tsx`
+- `src/routes/maquinarias/index.tsx`
 - `src/components/dash/KpiRow.tsx`
+- `src/components/dash/EvaluatorPanel.tsx`
 - `src/components/mystery/page-header.tsx`
 - `src/lib/analytics.ts`
 - `src/styles.css`
@@ -341,3 +349,17 @@ Fecha: 26 de noviembre de 2026
 - [x] `npx tsc --noEmit` sin errores en los archivos modificados.
 - [x] `npm run build` completado correctamente (salida Nitro).
 - [x] ESLint y Prettier aplicados sobre los archivos tocados sin errores.
+
+## Actualización — Importación por `origen_canal`, C y P y administración de BD
+
+Fecha: 2 de diciembre de 2026
+
+- [x] El importador `scripts/import-maquinarias-xlsx.cjs` utiliza exclusivamente la columna `origen_canal` del Excel para clasificar las evaluaciones.
+- [x] Agregado el tipo canónico **C y P**, separado de **Postventa**, con normalización de `cyp` y códigos de indicadores `IND_CYP_XX`.
+- [x] Reactivados y documentados los cinco tipos disponibles en los filtros: **Ventas**, **Call Center**, **Seminuevos**, **Postventa** y **C y P**.
+- [x] Actualizado el importador seguro del navegador y la lógica administrativa para reconocer C y P sin degradarlo a Ventas o Postventa.
+- [x] Regenerado `database/seed_maquinarias_from_excel_13.sql` a partir de `Base_Mystery_Shopping_Consolidada (13).xlsx`.
+- [x] Conteos verificados: 66 Ventas, 34 Call Center, 18 Seminuevos, 15 Postventa y 5 C y P; 138 evaluaciones, 1,446 indicadores, 7,292 preguntas y 42 sucursales.
+- [x] El SQL elimina primero los datos operativos del proyecto dentro de una transacción y conserva estructura, usuarios, permisos y accesos.
+- [x] README actualizado con arquitectura operativa, administración de datos, procedimiento de importación, comandos y estado actual del proyecto.
+- [x] Validado con `node --check`, ESLint dirigido y `npm run build` sin errores.

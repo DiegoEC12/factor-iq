@@ -493,7 +493,9 @@ export const saveIncrementalImportFn = createServerFn({ method: "POST" })
                 ? "IND_CAL"
                 : evaluation.tipoEvaluacion === "Postventa"
                   ? "IND_POS"
-                  : "IND";
+                  : evaluation.tipoEvaluacion === "C y P"
+                    ? "IND_CYP"
+                    : "IND";
             await connection.query(
               `INSERT INTO indicadores (proyecto_id, codigo, tipo_evaluacion, orden, nombre, peso)
                VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id), nombre = VALUES(nombre), peso = VALUES(peso)`,

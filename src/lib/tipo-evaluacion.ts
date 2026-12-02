@@ -11,12 +11,11 @@ export const CANONICAL_TIPOS_EVALUACION = [
   "Seminuevos",
   "Ventas",
   "Postventa",
+  "C y P",
 ] as const;
 
-/** Tipos que se muestran temporalmente en los filtros del dashboard. */
-export const VISIBLE_TIPOS_EVALUACION = CANONICAL_TIPOS_EVALUACION.filter(
-  (tipo) => tipo !== "Postventa",
-);
+/** Tipos disponibles en los filtros del dashboard. */
+export const VISIBLE_TIPOS_EVALUACION = CANONICAL_TIPOS_EVALUACION;
 
 export type CanonicalTipoEvaluacion = (typeof CANONICAL_TIPOS_EVALUACION)[number];
 
@@ -27,6 +26,7 @@ export function normalizeTipoEvaluacion(value: unknown, fallback = "Ventas"): st
   if (!key) return fallback;
   if (key.includes("callcenter") || key === "call") return "Call Center";
   if (key.includes("seminuevo") || key.includes("seminuevos")) return "Seminuevos";
+  if (key === "cyp" || key.includes("carroceria") || key.includes("cypintura")) return "C y P";
   if (key.includes("posventa") || key.includes("postventa") || key.includes("aftersales"))
     return "Postventa";
   if (key.includes("venta") || key.includes("ventas")) return "Ventas";

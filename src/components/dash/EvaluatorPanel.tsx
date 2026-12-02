@@ -1,14 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  ChevronDown,
-  MessageSquareQuote,
-  Lightbulb,
-  MapPin,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { ChevronDown, MapPin, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { textAsPoints } from "@/lib/text-format";
 import { ScoreBar } from "@/components/dash/primitives";
 import {
   indicadores as allIndicadores,
@@ -44,7 +36,6 @@ export function EvaluatorPanel({
   selectedIndicator?: { n: number; nombre: string } | null;
   delay?: number;
 }) {
-  const [tab, setTab] = useState<"resumen" | "recomendaciones" | "indicadores">("resumen");
   const selectedGroupKey = selected
     ? localKey(selected.concesionaria, selected.marca, selected.ubicacion)
     : null;
@@ -164,85 +155,38 @@ export function EvaluatorPanel({
         )}
       </div>
 
-      <div className="flex border-b border-border text-xs font-semibold">
-        {(
-          [
-            /*["resumen", "Resumen"],
-            ["recomendaciones", "Recomendaciones"],*/
-            ["indicadores", "Indicadores"],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            className={cn(
-              "flex-1  px-2 py-2.5 transition-colors",
-              tab === key
-                ? "border-b-2 border-primary text-primary"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
       <div className="max-h-105 overflow-y-auto p-5 text-sm leading-relaxed">
-        {tab === "resumen" && (
-          <div key="resumen" className="rise-in">
-            {ev ? (
-              <div className="flex gap-2 text-muted-foreground">
-                <MessageSquareQuote className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <ul className="list-disc space-y-2 pl-4">
-                  {textAsPoints(ev.resumen).map((point, index) => (
-                    <li key={`${index}-${point}`}>{point}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              <p className="text-muted-foreground">
-                Selecciona un local en el ranking o el mapa de calor para leer el resumen de la
-                visita, sus recomendaciones y el detalle por indicador.
-              </p>
-            )}
+        {ev ? (
+          <div className="rise-in">
+            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              Indicadores de la visita
+            </p>
+            <ul className="space-y-3">
+              {rows.map((r, i) => (
+                <li key={r.n}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate text-xs">{r.nombre}</span>
+                    <span
+                      className="shrink-0 font-display text-xs font-bold"
+                      style={{ color: toneColor[toneOf(r.valor)] }}
+                    >
+                      {pct(r.valor)}
+                    </span>
+                  </div>
+                  <ScoreBar value={r.valor} className="mt-1 h-1.5" delay={i * 40} />
+                </li>
+              ))}
+              {rows.length === 0 && (
+                <li className="text-xs text-muted-foreground">
+                  Sin indicadores para el filtro actual.
+                </li>
+              )}
+            </ul>
           </div>
-        )}
-        {tab === "recomendaciones" && (
-          <div key="reco" className="rise-in">
-            {ev ? (
-              <div className="flex gap-2 text-muted-foreground">
-                <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <ul className="list-disc space-y-2 pl-4">
-                  {textAsPoints(ev.recomendaciones).map((point, index) => (
-                    <li key={`${index}-${point}`}>{point}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              <p className="text-muted-foreground">
-                Selecciona un local para ver sus recomendaciones.
-              </p>
-            )}
-          </div>
-        )}
-        {tab === "indicadores" && (
-          <ul key="ind" className="rise-in space-y-3">
-            {rows.map((r, i) => (
-              <li key={r.n}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="min-w-0 truncate text-xs">{r.nombre}</span>
-                  <span
-                    className="shrink-0 font-display text-xs font-bold"
-                    style={{ color: toneColor[toneOf(r.valor)] }}
-                  >
-                    {pct(r.valor)}
-                  </span>
-                </div>
-                <ScoreBar value={r.valor} className="mt-1 h-1.5" delay={i * 40} />
-              </li>
-            ))}
-          </ul>
+        ) : (
+          <p className="text-muted-foreground">
+            Selecciona un local en el ranking o el mapa de calor para ver sus indicadores.
+          </p>
         )}
       </div>
     </aside>

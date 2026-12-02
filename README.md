@@ -4,25 +4,43 @@ Plataforma empresarial de inteligencia operativa y analítica de experiencia del
 
 Integra la web institucional pública de **Factor IQ**, el portal ejecutivo de **Mystery Shopping**, el módulo operativo de **Cuestionarios / Encuestas Virtuales en Tiempo Real** y el **Panel SuperAdmin** para la gestión de clientes, usuarios, auditoría y base de datos.
 
+> **Estado actual:** la plataforma cuenta con importación segura desde Excel, reemplazo transaccional de datos operativos para Maquinarias, administración rápida de tablas y filtros de evaluación alineados con el campo `origen_canal`.
+
 ---
 
 ## 📑 Tabla de Contenidos
 
 1. [Arquitectura del Sistema](#-arquitectura-del-sistema)
-2. [Módulos de la Plataforma](#-módulos-de-la-plataforma)
+2. [Estado Actual y Últimos Avances](#-estado-actual-y-últimos-avances)
+3. [Módulos de la Plataforma](#-módulos-de-la-plataforma)
    - [A. Resumen Ejecutivo](#a-resumen-ejecutivo)
    - [B. Indicadores](#b-indicadores)
    - [C. Benchmark](#c-benchmark)
    - [D. Concesionarias](#d-concesionarias)
    - [E. Cuestionarios y Encuestas Virtuales (Explicación y Fórmulas)](#e-cuestionarios-y-encuestas-virtuales)
    - [F. Panel SuperAdmin](#f-panel-superadmin)
-3. [Fórmulas y Métodos de Cálculo](#-fórmulas-y-métodos-de-cálculo)
-4. [Estructura y Esquema de Base de Datos MySQL](#-estructura-y-esquema-de-base-de-datos-mysql)
-5. [Filtros Globales y Canales de Evaluación](#-filtros-globales-y-canales-de-evaluación)
-6. [Importación Segura de Datos (Excel)](#-importación-segura-de-datos-excel)
-7. [Pila Tecnológica](#-pila-tecnológica)
-8. [Instalación y Puesta en Marcha Local](#-instalación-y-puesta-en-marcha-local)
-9. [Guía de Despliegue en Producción (GoDaddy y Vercel)](#-guía-de-despliegue-en-producción)
+4. [Fórmulas y Métodos de Cálculo](#-fórmulas-y-métodos-de-cálculo)
+5. [Estructura y Esquema de Base de Datos MySQL](#-estructura-y-esquema-de-base-de-datos-mysql)
+6. [Filtros Globales y Canales de Evaluación](#-filtros-globales-y-canales-de-evaluación)
+7. [Importación Segura de Datos (Excel)](#-importación-segura-de-datos-excel)
+8. [Pila Tecnológica](#-pila-tecnológica)
+9. [Instalación y Puesta en Marcha Local](#-instalación-y-puesta-en-marcha-local)
+10. [Guía de Despliegue en Producción (GoDaddy y Vercel)](#-guía-de-despliegue-en-producción)
+
+---
+
+## 📌 Estado Actual y Últimos Avances
+
+La versión documentada mantiene el dashboard de Maquinarias conectado a MySQL y contempla estos avances operativos:
+
+- **Panel SuperAdmin:** clientes, usuarios, auditoría, salud de MySQL y administración de datos por cliente.
+- **Administración de base de datos:** vista simplificada del contenido y acción protegida para vaciar datos operativos sin eliminar estructura ni accesos.
+- **Importación de Maquinarias:** script Node.js y SQL reproducible para reemplazar evaluaciones, indicadores, preguntas y sucursales dentro de una transacción.
+- **Canales vigentes:** `Ventas`, `Call Center`, `Seminuevos`, `Postventa` y `C y P`.
+- **Última carga validada:** 138 evaluaciones, 1,446 resultados de indicadores, 7,292 preguntas y 42 sucursales.
+- **Calidad:** build de producción, ESLint dirigido y verificación de sintaxis del importador completados correctamente.
+
+La fuente canónica para clasificar el tipo de evaluación es la columna `origen_canal` del Excel. El valor `cyp` se presenta como **C y P** y permanece separado de **Postventa**.
 
 ---
 
@@ -74,7 +92,8 @@ Vista macro para directores y gerentes que consolida el estado global de la red:
   * 🟢 **Óptimo**: $\ge 85\%$
   * 🟡 **Observación**: $70\% - 84\%$
   * 🔴 **Crítico**: $< 70\%$
-* **Benchmark Rápido**: Comparativo directo contra la competencia del sector automotriz.
+* **Benchmark Rápido**: Comparativo directo contra la competencia del sector automotriz. Ambos lados (Maquinarias y Competencia) responden a los filtros globales activos; ya no se fija el dato de Maquinarias.
+* **Comentarios del evaluador**: al seleccionar un local en el ranking (o en el mapa de calor) se muestran sus indicadores de forma directa, sin pasos ni pestañas intermedias. El selector *“Evaluación X de Y”* permite navegar entre visitas del mismo local.
 * **Mapa de Calor (Heatmap)**: Matriz de calor cruzando concesionarias vs. indicadores evaluados.
 * **Hallazgos y Preguntas Críticas**: Desglose de preguntas clave con menor cumplimiento para planes de acción inmediata.
 
@@ -173,6 +192,10 @@ Entorno exclusivo para el rol `superadmin`:
 * **Bitácora de Auditoría**: Trazabilidad de accesos, inicios de sesión y modificaciones de datos.
 * **Importación Segura**: Carga controlada de archivos Excel.
 
+#### Administración de datos por cliente
+
+Desde la acción de administración de cada cliente se puede consultar el esquema operativo, revisar una muestra simplificada de registros y ejecutar acciones destructivas protegidas por confirmación explícita. **Vaciar datos operativos** elimina evaluaciones, indicadores, preguntas y relaciones de datos, pero conserva tablas, usuarios, permisos y estructura para permitir una nueva importación segura.
+
 ---
 
 ## 📊 Fórmulas y Métodos de Cálculo
@@ -251,14 +274,14 @@ clientes (id, nombre, slug, estado)
 ## 🔍 Filtros Globales y Canales de Evaluación
 
 El sistema cuenta con un motor de filtrado multi-select y persistente:
-* **Canales Canónicos**: `Ventas`, `Posventa`, `Seminuevos` y `Call Center`.
+* **Canales Canónicos**: `Ventas`, `Call Center`, `Seminuevos`, `Postventa` y `C y P`.
 * **Selectores**: Concesionaria, Marca, Ubicación, Indicador y Canal.
 * **Comportamiento**:
   * Estado por defecto en `Todas` las opciones seleccionadas (visión 100% de la red).
   * Menús compactos con búsqueda interna y contador de selecciones activas.
   * Sincronización reactiva entre filtros de cabecera y el dataset activo en memoria.
   * **Fuente única compartida**: Resumen Ejecutivo, Benchmark, Concesionarias e Indicadores consumen el mismo contexto (`useFilters`); filtrar en un módulo mantiene la selección en los demás y Benchmark ya no tiene filtros de comparación independientes.
-  * El filtro de **Tipo de evaluación** se normaliza contra el catálogo canónico (`Ventas`, `Posventa`, `Seminuevos`, `Call Center`) para evitar duplicados.
+  * El filtro de **Tipo de evaluación** se normaliza contra el catálogo canónico (`Ventas`, `Call Center`, `Seminuevos`, `Postventa`, `C y P`) para evitar duplicados.
 
 ---
 
@@ -269,6 +292,22 @@ Ubicación: **/admin/importar**
 2. **Validación Integral**: Verifica hojas obligatorias (`Evaluaciones`, `Indicadores`, `Preguntas`), tipos de datos, rangos porcentuales y duplicados de códigos.
 3. **Control de Duplicados contra MySQL**: Cruza los códigos del archivo contra la base `factoriq` e identifica cuáles son nuevos y cuáles ya existen.
 4. **Inserción Transaccional**: Solo crea evaluaciones nuevas e indicadores requeridos; ante cualquier inconsistencia revierte la transacción íntegra (`ROLLBACK`).
+
+### Reemplazo completo desde Excel para Maquinarias
+
+Para cargas completas o reemplazos controlados se utiliza `scripts/import-maquinarias-xlsx.cjs`. El script toma `origen_canal`, valida relaciones y genera un SQL que elimina primero los datos operativos del proyecto Maquinarias y luego inserta la nueva carga. No elimina la estructura de la base ni los accesos.
+
+```bash
+node scripts/import-maquinarias-xlsx.cjs "C:\\ruta\\Base_Mystery_Shopping_Consolidada (13).xlsx" "database\\seed_maquinarias_from_excel_13.sql"
+```
+
+La ejecución directa requiere la bandera explícita `--execute` y las variables `DB_HOST`, `DB_NAME`, `DB_USER` y `DB_PASSWORD` configuradas:
+
+```bash
+node scripts/import-maquinarias-xlsx.cjs "C:\\ruta\\Base_Mystery_Shopping_Consolidada (13).xlsx" "database\\seed_maquinarias_from_excel_13.sql" --execute
+```
+
+SQL de la última carga validada: [`database/seed_maquinarias_from_excel_13.sql`](database/seed_maquinarias_from_excel_13.sql).
 
 ---
 

@@ -59,7 +59,9 @@ function key(value) {
 
 function number(value, fallback = 0) {
   if (typeof value === "number") return Number.isFinite(value) ? value : fallback;
-  const raw = text(value).replace(/\u00a0/g, " ").replace(/,/g, ".");
+  const raw = text(value)
+    .replace(/\u00a0/g, " ")
+    .replace(/,/g, ".");
   if (!raw) return fallback;
   const percent = raw.endsWith("%");
   const parsed = Number(percent ? raw.slice(0, -1).trim() : raw);
@@ -81,7 +83,14 @@ function canonicalType(value) {
   const normalized = key(value);
   if (normalized.includes("callcenter") || normalized === "call") return "Call Center";
   if (normalized.includes("seminuevo")) return "Seminuevos";
-  if (normalized.includes("postventa") || normalized.includes("posventa")) return "Postventa";
+  if (normalized === "cyp" || normalized.includes("carroceria") || normalized.includes("cypintura"))
+    return "C y P";
+  if (
+    normalized.includes("postventa") ||
+    normalized.includes("posventa") ||
+    normalized.includes("aftersales")
+  )
+    return "Postventa";
   if (normalized.includes("venta")) return "Ventas";
   throw new Error(`Tipo de evaluación no reconocido: ${value || "vacío"}`);
 }
@@ -140,6 +149,11 @@ function month(value, fallback) {
   return months[key(value)] || fallback || null;
 }
 
+function monthFromEvaluationCode(code) {
+  const match = text(code).match(/^EV_[A-Z]+_(\d{2})_/i);
+  return match ? match[1] : null;
+}
+
 function rows(workbook, sheetName) {
   const sheet = workbook.Sheets[sheetName];
   if (!sheet) throw new Error(`No se encontró la hoja ${sheetName}.`);
@@ -168,7 +182,7 @@ function parseWorkbook() {
     const code = text(row.id_evaluacion || row.q);
     if (!code) throw new Error(`Evaluaciones, fila ${index + 2}: falta id_evaluacion.`);
     if (evaluationByCode.has(code)) throw new Error(`Evaluación duplicada en Excel: ${code}.`);
-    const type = canonicalType(row.perfil || row.origen_canal);
+    const type = canonicalType(row.origen_canal);
     const evaluation = {
       code,
       type,
@@ -179,7 +193,7 @@ function parseWorkbook() {
       summary: text(row.resumen_visita) || null,
       recommendations: text(row.recomendaciones) || null,
       date: mysqlDate(row.fecha_visita),
-      month: month(row.numero_mes, month(row.mes, null)),
+      month: month(row.numero_mes, month(row.mes, monthFromEvaluationCode(code))),
       advisor: text(row.asesor_evaluado) || null,
     };
     evaluationByCode.set(code, evaluation);
@@ -201,9 +215,11 @@ function parseWorkbook() {
   for (const [index, row] of indicatorRows.entries()) {
     const code = text(row.id_evaluacion);
     const evaluation = evaluationByCode.get(code);
-    if (!evaluation) throw new Error(`Indicadores, fila ${index + 2}: evaluación inexistente ${code}.`);
+    if (!evaluation)
+      throw new Error(`Indicadores, fila ${index + 2}: evaluación inexistente ${code}.`);
     const order = Number(text(row.no_indicador));
-    if (!Number.isInteger(order) || order < 1) throw new Error(`Indicadores, fila ${index + 2}: no_indicador inválido.`);
+    if (!Number.isInteger(order) || order < 1)
+      throw new Error(`Indicadores, fila ${index + 2}: no_indicador inválido.`);
     const result = {
       evaluationCode: code,
       type: evaluation.type,
@@ -213,7 +229,8 @@ function parseWorkbook() {
       compliance: number(row.cumplimiento),
     };
     const resultKey = `${code}|${order}`;
-    if (indicatorsByKey.has(resultKey)) throw new Error(`Resultado de indicador duplicado: ${resultKey}.`);
+    if (indicatorsByKey.has(resultKey))
+      throw new Error(`Resultado de indicador duplicado: ${resultKey}.`);
     indicatorsByKey.set(resultKey, result);
     indicators.push(result);
   }
@@ -229,7 +246,8 @@ function parseWorkbook() {
   for (const [index, row] of questionRows.entries()) {
     const code = text(row.id_evaluacion);
     const evaluation = evaluationByCode.get(code);
-    if (!evaluation) throw new Error(`Preguntas, fila ${index + 2}: evaluación inexistente ${code}.`);
+    if (!evaluation)
+      throw new Error(`Preguntas, fila ${index + 2}: evaluación inexistente ${code}.`);
     const order = Number(text(row.no_indicador));
     const question = text(row.pregunta);
     if (!Number.isInteger(order) || order < 1 || !question)
@@ -248,7 +266,13 @@ function parseWorkbook() {
     });
   }
 
-  return { evaluations, indicators, catalog: [...catalog.values()], questions, branches: [...branches.values()] };
+  return {
+    evaluations,
+    indicators,
+    catalog: [...catalog.values()],
+    questions,
+    branches: [...branches.values()],
+  };
 }
 
 function generateSql(data) {
@@ -259,11 +283,23 @@ function generateSql(data) {
     )
     .join("\n");
 
+  const indicatorCode = (type, order) => {
+    const prefix =
+      type === "Call Center"
+        ? "IND_CAL_"
+        : type === "Postventa"
+          ? "IND_POS_"
+          : type === "C y P"
+            ? "IND_CYP_"
+            : "IND_";
+    return `${prefix}${String(order).padStart(2, "0")}`;
+  };
+
   const catalogSql = data.catalog
     .sort((a, b) => a.type.localeCompare(b.type) || a.order - b.order)
     .map(
       (indicator) =>
-        `INSERT INTO indicadores (proyecto_id, codigo, tipo_evaluacion, orden, nombre, peso) VALUES (@proyecto_id, ${sql(`${indicator.type === "Call Center" ? "IND_CAL_" : "IND_"}${String(indicator.order).padStart(2, "0")}`)}, ${sql(indicator.type)}, ${indicator.order}, ${sql(indicator.name)}, ${number(indicator.weight)}) ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), peso = VALUES(peso);`,
+        `INSERT INTO indicadores (proyecto_id, codigo, tipo_evaluacion, orden, nombre, peso) VALUES (@proyecto_id, ${sql(indicatorCode(indicator.type, indicator.order))}, ${sql(indicator.type)}, ${indicator.order}, ${sql(indicator.name)}, ${number(indicator.weight)}) ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), peso = VALUES(peso);`,
     )
     .join("\n");
 
@@ -274,22 +310,28 @@ function generateSql(data) {
     })
     .join(",\n");
 
-  const indicatorValues = chunked(data.indicators, 350, (block) =>
-    `INSERT INTO evaluacion_indicadores (evaluacion_id, indicador_id, cumplimiento) VALUES\n${block
-      .map(
-        (indicator) =>
-          `((SELECT id FROM evaluaciones WHERE codigo = ${sql(indicator.evaluationCode)} AND proyecto_id = @proyecto_id LIMIT 1), (SELECT id FROM indicadores WHERE proyecto_id = @proyecto_id AND tipo_evaluacion = ${sql(indicator.type)} AND orden = ${indicator.order} LIMIT 1), ${number(indicator.compliance)})`,
-      )
-      .join(",\n")};`,
+  const indicatorValues = chunked(
+    data.indicators,
+    350,
+    (block) =>
+      `INSERT INTO evaluacion_indicadores (evaluacion_id, indicador_id, cumplimiento) VALUES\n${block
+        .map(
+          (indicator) =>
+            `((SELECT id FROM evaluaciones WHERE codigo = ${sql(indicator.evaluationCode)} AND proyecto_id = @proyecto_id LIMIT 1), (SELECT id FROM indicadores WHERE proyecto_id = @proyecto_id AND tipo_evaluacion = ${sql(indicator.type)} AND orden = ${indicator.order} LIMIT 1), ${number(indicator.compliance)})`,
+        )
+        .join(",\n")};`,
   );
 
-  const questionSql = chunked(data.questions, 350, (block) =>
-    `INSERT INTO evaluacion_preguntas (evaluacion_id, indicador_id, pregunta, respuesta, nota, observacion) VALUES\n${block
-      .map(
-        (question) =>
-          `((SELECT id FROM evaluaciones WHERE codigo = ${sql(question.evaluationCode)} AND proyecto_id = @proyecto_id LIMIT 1), (SELECT id FROM indicadores WHERE proyecto_id = @proyecto_id AND tipo_evaluacion = ${sql(question.type)} AND orden = ${question.order} LIMIT 1), ${sql(question.question)}, ${sql(question.answer)}, ${sql(question.note)}, ${sql(question.observation)})`,
-      )
-      .join(",\n")};`,
+  const questionSql = chunked(
+    data.questions,
+    350,
+    (block) =>
+      `INSERT INTO evaluacion_preguntas (evaluacion_id, indicador_id, pregunta, respuesta, nota, observacion) VALUES\n${block
+        .map(
+          (question) =>
+            `((SELECT id FROM evaluaciones WHERE codigo = ${sql(question.evaluationCode)} AND proyecto_id = @proyecto_id LIMIT 1), (SELECT id FROM indicadores WHERE proyecto_id = @proyecto_id AND tipo_evaluacion = ${sql(question.type)} AND orden = ${question.order} LIMIT 1), ${sql(question.question)}, ${sql(question.answer)}, ${sql(question.note)}, ${sql(question.observation)})`,
+        )
+        .join(",\n")};`,
   );
 
   return `-- Factor IQ: reemplazo de datos operativos de Maquinarias desde Excel

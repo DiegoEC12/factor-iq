@@ -7,8 +7,6 @@ import { Heatmap } from "@/components/dash/Heatmap";
 import { EvaluatorPanel, StrengthsOpportunities } from "@/components/dash/EvaluatorPanel";
 import { HistoricalTrendsChart } from "@/components/dash/HistoricalTrendsChart";
 import {
-  EMPTY_FILTERS,
-  MARCA_PROPIA,
   filterEvaluaciones,
   indicadorAverages,
   localKey,
@@ -46,27 +44,6 @@ function Dashboard() {
   } | null>(null);
 
   const evs = filterEvaluaciones(filters);
-  const benchmarkEvs = useMemo(() => {
-    const isAnyEmpty =
-      (filters.concesionaria !== null && filters.concesionaria.length === 0) ||
-      (filters.marca !== null && filters.marca.length === 0) ||
-      (filters.ubicacion !== null && filters.ubicacion.length === 0) ||
-      (filters.indicador !== null && filters.indicador.length === 0);
-
-    if (isAnyEmpty) return [];
-
-    const baseByType = filterEvaluaciones({
-      ...EMPTY_FILTERS,
-      tipoEvaluacion: filters.tipoEvaluacion,
-    });
-    const fixedMaquinarias = baseByType.filter(
-      (evaluation) => evaluation.concesionaria === MARCA_PROPIA,
-    );
-    const filteredCompetencia = evs.filter(
-      (evaluation) => evaluation.concesionaria !== MARCA_PROPIA,
-    );
-    return [...fixedMaquinarias, ...filteredCompetencia];
-  }, [evs, filters]);
 
   const scoreOf = useMemo(
     () => (e: Parameters<typeof scoreForEval>[0]) => {
@@ -161,7 +138,7 @@ function Dashboard() {
   }, [selectedId, evs]);
 
   // Se mantiene para reactivar el panel de comentarios del evaluador.
-   const selected = evs.find((e) => e.id === selectedId) ?? null;
+  const selected = evs.find((e) => e.id === selectedId) ?? null;
   const activeCount =
     (filters.concesionaria !== null ? 1 : 0) +
     (filters.marca !== null ? 1 : 0) +
@@ -200,7 +177,7 @@ function Dashboard() {
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
             <div className="grid items-start gap-4 md:grid-cols-2">
-              <BenchmarkPanel evs={benchmarkEvs} delay={60} />
+              <BenchmarkPanel evs={evs} delay={60} />
 
               <RankingPanel
                 evs={evs}
@@ -227,19 +204,21 @@ function Dashboard() {
               delay={180}
             />
             <HistoricalTrendsChart filters={filters} />
-            { <StrengthsOpportunities rows={indicadorRows} delay={240} /> }
+            {<StrengthsOpportunities rows={indicadorRows} delay={240} />}
           </div>
 
           {/* Oculto en Resumen Ejecutivo a pedido: comentarios del evaluador, resumen y recomendaciones. */}
-          { <div className="lg:col-span-1">
-            <EvaluatorPanel
-              evs={evs}
-              selected={selected}
-              filtrosIndicador={filters.indicador}
-              selectedIndicator={selectedHeatmapIndicator}
-              delay={160}
-            />
-          </div> }
+          {
+            <div className="lg:col-span-1">
+              <EvaluatorPanel
+                evs={evs}
+                selected={selected}
+                filtrosIndicador={filters.indicador}
+                selectedIndicator={selectedHeatmapIndicator}
+                delay={160}
+              />
+            </div>
+          }
         </div>
 
         <footer className="pt-2 text-center text-xs text-muted-foreground">
